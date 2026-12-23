@@ -6,7 +6,7 @@ from pathlib import Path
 
 
 CATEGORIES = {"billing", "delivery", "service", "technical"}
-
+## Test comment
 
 def decide(insight, minimum_score):
     if not isinstance(insight, dict):
