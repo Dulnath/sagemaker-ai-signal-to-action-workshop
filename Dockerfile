@@ -6,7 +6,7 @@ ENV PYTHONUNBUFFERED=1 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
 
 FROM base AS training
 COPY src/train.py src/dataset.py src/evaluate.py ./
-ENV WORKSHOP_DATA_PATH=/opt/ml/input/data/train/complaints.csv \
+ENV WORKSHOP_DATA_PATH=/opt/ml/input/data/train/netflix_stock_history.csv \
     WORKSHOP_MODEL_DIR=/opt/ml/model
 ENTRYPOINT ["python", "train.py"]
 

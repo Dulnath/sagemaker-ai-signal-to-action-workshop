@@ -12,4 +12,4 @@ artifact_dir="${WORKSHOP_MODEL_DIR:-artifacts}"
 WORKSHOP_MODEL_DIR="$artifact_dir" WORKSHOP_MODEL_VERSION="$version" \
   "${WORKSHOP_PYTHON:-python}" src/train.py
 tar -czf "$artifact_dir/model.tar.gz" -C "$artifact_dir" \
-  complaint_classifier.joblib model-version.txt
+  volatility_classifier.joblib model-version.txt

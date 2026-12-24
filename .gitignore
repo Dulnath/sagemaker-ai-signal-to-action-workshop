@@ -3,3 +3,5 @@ __pycache__/
 artifacts/
 .aws-sam/
 .DS_Store
+netflix_stock_data/
+graphify-out/

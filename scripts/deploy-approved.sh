@@ -110,7 +110,7 @@ trap cleanup EXIT
 invoke() {
   aws sagemaker-runtime invoke-endpoint --endpoint-name "$stack" \
     --cli-connect-timeout 5 --cli-read-timeout 10 \
-    --content-type application/json --body fileb://events/complaint.json "$1" >/dev/null
+    --content-type application/json --body fileb://events/stock-features.json "$1" >/dev/null
 }
 
 verify_release() {

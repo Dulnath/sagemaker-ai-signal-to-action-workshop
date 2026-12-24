@@ -2,6 +2,8 @@
 
 Train a complaint classifier on synthetic data, then take one candidate through evaluation, approval, and deployment on SageMaker AI. Compare the deployed classifier with the [Bedrock foundation model workshop](https://github.com/rav94/ai-signal-insight-action-workshop).
 
+> **Assessment prototype:** this repo is adapted to the Netflix stock dataset (volatility-expansion classifier + Bedrock narrative). See [docs/assessment.md](docs/assessment.md). The complaint-classifier text below and in older docs/specs is the original workshop narrative.
+
 | Path | What you see |
 |---|---|
 | **Local practice** | Train the model, package it, serve it over HTTP, and route one prediction. |
@@ -16,7 +18,7 @@ uv venv --python 3.13
 source .venv/bin/activate
 uv pip install -r requirements.txt
 bash scripts/package-model.sh phase1-local-v1
-python src/serve.py serve --bind 127.0.0.1 --model-dir artifacts
+python src/serve.py serve --bind 127.0.0.1 --model-dir artifacts  # run: WORKSHOP_PYTHON=python
 ```
 
 In a second terminal at the repo root:
@@ -24,7 +26,7 @@ In a second terminal at the repo root:
 ```bash
 source .venv/bin/activate
 curl --fail-with-body -sS -H 'Content-Type: application/json' \
-  --data-binary @events/complaint.json http://127.0.0.1:8080/invocations \
+  --data-binary @events/stock-features.json http://127.0.0.1:8080/invocations \
   -o artifacts/insight.json &&
   cat artifacts/insight.json &&
   python src/action.py artifacts/insight.json --minimum-score 0.35

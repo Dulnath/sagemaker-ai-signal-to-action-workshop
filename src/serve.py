@@ -1,29 +1,34 @@
-"""Serve the fitted Phase 1 pipeline using SageMaker's HTTP contract."""
+"""Serve the fitted volatility classifier using SageMaker's HTTP contract."""
 
 import argparse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
+import math
 import os
 from pathlib import Path
 
 import joblib
+import numpy as np
 
 
 MAX_REQUEST_BYTES = 16_384
-MAX_MESSAGE_CHARS = 4_000
+FEATURES = ["ret_1d", "ret_5d", "vol_5d_rel", "vol_20d_rel", "range_1d_rel", "abs_ret_rel", "vol_chg"]
+CLASSES = ["normal", "high_volatility"]
+# ponytail: FEATURES and CLASSES duplicated from dataset.py to keep the serving image independent of the training code.
 
 
 def classify(model, model_version, payload):
-    message = payload.get("message") if isinstance(payload, dict) else None
-    if not isinstance(message, str) or not message.strip():
-        raise ValueError("message must be a non-empty string")
-    if len(message) > MAX_MESSAGE_CHARS:
-        raise ValueError(f"message must be at most {MAX_MESSAGE_CHARS} characters")
+    features = payload.get("features") if isinstance(payload, dict) else None
+    if not isinstance(features, dict) or set(features) != set(FEATURES):
+        raise ValueError(f"features must be an object with exactly: {', '.join(FEATURES)}")
+    row = [features[name] for name in FEATURES]
+    if not all(type(v) in (int, float) and math.isfinite(v) and abs(v) < 1e6 for v in row):
+        raise ValueError("every feature must be a finite number")
 
-    probabilities = model.predict_proba([message])[0]
+    probabilities = model.predict_proba(np.array([row], dtype=float))[0]
     best = int(probabilities.argmax())
     return {
-        "category": str(model.classes_[best]),
+        "category": CLASSES[int(model.classes_[best])],
         "score": float(probabilities[best]),
         "modelVersion": model_version,
     }
@@ -91,11 +96,11 @@ def main():
     args = parser.parse_args()
 
     # SageMaker unpacks the trusted, access-controlled artifact before startup.
-    model = joblib.load(args.model_dir / "complaint_classifier.joblib")
+    model = joblib.load(args.model_dir / "volatility_classifier.joblib")
     model_version = (args.model_dir / "model-version.txt").read_text().strip()
     if not model_version:
         raise ValueError("model-version.txt must contain a version")
-    model.predict_proba(["startup probe"])
+    model.predict_proba(np.zeros((1, len(FEATURES))))
     with ThreadingHTTPServer((args.bind, args.port), InferenceHandler) as server:
         server.model = model
         server.model_version = model_version

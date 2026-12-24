@@ -5,8 +5,8 @@ import json
 from pathlib import Path
 
 
-CATEGORIES = {"billing", "delivery", "service", "technical"}
-## Test comment
+CATEGORIES = {"normal", "high_volatility"}
+QUEUES = {"normal": "monitor", "high_volatility": "risk_alert"}
 
 def decide(insight, minimum_score):
     if not isinstance(insight, dict):
@@ -26,7 +26,7 @@ def decide(insight, minimum_score):
     should_review = score < minimum_score
     return {
         "simulatedAction": "manual_review" if should_review else "route_to_category",
-        "queue": "review" if should_review else category,
+        "queue": "review" if should_review else QUEUES[category],
         "modelVersion": model_version,
     }
 

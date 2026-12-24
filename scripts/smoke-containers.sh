@@ -29,14 +29,14 @@ docker run --rm --platform linux/amd64 \
 
 mkdir -p "$scratch/archive" "$scratch/evaluation"
 tar -czf "$scratch/archive/model.tar.gz" -C "$scratch/model" \
-  complaint_classifier.joblib model-version.txt
+  volatility_classifier.joblib model-version.txt
 docker run --rm --platform linux/amd64 --entrypoint python \
   --mount "type=bind,source=$PWD/data,target=/opt/ml/processing/data,readonly" \
   --mount "type=bind,source=$scratch/archive,target=/opt/ml/processing/model,readonly" \
   --mount "type=bind,source=$scratch/evaluation,target=/opt/ml/processing/evaluation" \
   "$training_image" /opt/program/evaluate.py \
   --model /opt/ml/processing/model/model.tar.gz \
-  --data /opt/ml/processing/data/complaints.csv \
+  --data /opt/ml/processing/data/netflix_stock_history.csv \
   --report /opt/ml/processing/evaluation/evaluation.json
 
 container=$(docker run --rm --platform linux/amd64 -d -p 127.0.0.1::8080 \
@@ -57,9 +57,9 @@ if [[ ! -s "$scratch/ping.json" ]]; then
 fi
 
 curl -fsS --max-time 5 -H 'Content-Type: application/json' \
-  --data-binary @events/complaint.json "$url/invocations" > "$scratch/insight.json"
+  --data-binary @events/stock-features.json "$url/invocations" > "$scratch/insight.json"
 original_status=$(curl -sS --max-time 5 -o "$scratch/rejected.json" -w '%{http_code}' \
-  -H 'Content-Type: application/json' --data-binary @events/complaint-invalid.json \
+  -H 'Content-Type: application/json' --data-binary @events/stock-features-invalid.json \
   "$url/invocations")
 test "$original_status" = 400
 
@@ -74,12 +74,12 @@ insight = json.loads((outputs / "insight.json").read_text())
 error = json.loads((outputs / "rejected.json").read_text())
 assert health == {"status": "ok"}, health
 assert insight["modelVersion"] == "ci-smoke", insight
-assert insight["category"] in {"billing", "delivery", "service", "technical"}, insight
+assert insight["category"] in {"normal", "high_volatility"}, insight
 assert type(insight["score"]) in (int, float) and 0 <= insight["score"] <= 1, insight
 assert error.get("error"), error
 report = json.loads((outputs / "evaluation" / "evaluation.json").read_text())
 metrics = report["multiclass_classification_metrics"]
-assert report["modelVersion"] == "ci-smoke" and report["billing_test_count"] > 0, report
-assert all(0 <= metrics[key]["value"] <= 1 for key in ("accuracy", "billing_recall")), metrics
+assert report["modelVersion"] == "ci-smoke" and report["high_volatility_test_count"] > 0, report
+assert all(0 <= metrics[key]["value"] <= 1 for key in ("accuracy", "roc_auc", "high_volatility_recall")), metrics
 print("Container contract passed: health, versioned inference, and HTTP 400 for malformed input.")
 PY

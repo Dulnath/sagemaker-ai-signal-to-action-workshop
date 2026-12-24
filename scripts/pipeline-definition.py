@@ -1,7 +1,11 @@
 """Emit the SageMaker Pipelines definition for one workshop release."""
 
 import json
+from pathlib import Path
 import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+from gate import GATE  # noqa: E402  (thresholds shared with the local gate test)
 
 
 (
@@ -77,7 +81,7 @@ evaluation = {
             "ContainerEntrypoint": ["python", "/opt/program/evaluate.py"],
             "ContainerArguments": [
                 "--model", "/opt/ml/processing/model/model.tar.gz",
-                "--data", "/opt/ml/processing/data/complaints.csv",
+                "--data", "/opt/ml/processing/data/netflix_stock_history.csv",
                 "--report", "/opt/ml/processing/evaluation/evaluation.json",
             ],
         },
@@ -117,23 +121,24 @@ register = {
         }},
     },
 }
+PARAMETERS = {"roc_auc": "MinimumRocAuc", "high_volatility_recall": "MinimumHighVolatilityRecall"}
 gate = {
-    "Name": "CheckBillingRecall",
+    "Name": "CheckEvaluationGate",
     "Type": "Condition",
     "Arguments": {
         "Conditions": [{
             "Type": "GreaterThanOrEqualTo",
             "LeftValue": {"Std:JsonGet": {
                 "PropertyFile": {"Get": "Steps.EvaluateModel.PropertyFiles.EvaluationReport"},
-                "Path": "multiclass_classification_metrics.billing_recall.value",
+                "Path": f"multiclass_classification_metrics.{metric}.value",
             }},
-            "RightValue": {"Get": "Parameters.MinimumBillingRecall"},
-        }],
+            "RightValue": {"Get": f"Parameters.{parameter}"},
+        } for metric, parameter in PARAMETERS.items()],  # all conditions must hold
         "IfSteps": [register],
         "ElseSteps": [{
             "Name": "RejectBelowThreshold",
             "Type": "Fail",
-            "Arguments": {"ErrorMessage": "Billing recall is below the configured quality gate."},
+            "Arguments": {"ErrorMessage": "Evaluation metrics are below the configured quality gate."},
         }],
     },
 }
@@ -141,10 +146,10 @@ gate = {
 print(json.dumps({
     "Version": "2020-12-01",
     "Parameters": [{
-        "Name": "MinimumBillingRecall",
+        "Name": parameter,
         "Type": "Float",
-        "DefaultValue": 0.50,
-        "Description": "Sandbox minimum recall for the billing label.",
-    }],
+        "DefaultValue": GATE[metric],
+        "Description": f"Minimum {metric} on the held-out most recent 20% of trading days.",
+    } for metric, parameter in PARAMETERS.items()],
     "Steps": [training, evaluation, gate],
 }, indent=2))

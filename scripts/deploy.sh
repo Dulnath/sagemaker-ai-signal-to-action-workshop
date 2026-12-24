@@ -70,8 +70,8 @@ serving_image=$(publish_image serving "serve-$version")
 # Publish the immutable inputs and install the native SageMaker graph.
 definition=$(mktemp "${TMPDIR:-/tmp}/workshop-pipeline.XXXXXX")
 trap 'rm -f -- "$definition"' EXIT
-data_digest=$(shasum -a 256 data/complaints.csv | cut -d ' ' -f 1)
-data_uri="s3://$bucket/training-data/$data_digest/complaints.csv"
+data_digest=$(shasum -a 256 data/netflix_stock_history.csv | cut -d ' ' -f 1)
+data_uri="s3://$bucket/training-data/$data_digest/netflix_stock_history.csv"
 python3 scripts/pipeline-definition.py "$bucket" "$data_uri" "$training_image" \
   "$serving_image" "$job_role" "$registry_stack" "$version" \
   "${WORKSHOP_TRAINING_INSTANCE_TYPE:-ml.t3.large}" \
@@ -79,7 +79,7 @@ python3 scripts/pipeline-definition.py "$bucket" "$data_uri" "$training_image" \
   "${WORKSHOP_INSTANCE_TYPE:-ml.t2.medium}" > "$definition"
 definition_digest=$(shasum -a 256 "$definition" | cut -d ' ' -f 1)
 definition_key="pipelines/$version/$definition_digest.json"
-aws s3 cp data/complaints.csv "$data_uri"
+aws s3 cp data/netflix_stock_history.csv "$data_uri"
 aws s3 cp "$definition" "s3://$bucket/$definition_key"
 aws cloudformation deploy --template-file registry.yaml --stack-name "$registry_stack" \
   --no-fail-on-empty-changeset
