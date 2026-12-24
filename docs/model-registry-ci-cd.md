@@ -14,16 +14,16 @@ Use the [workshop launcher](deployment-demo-playbook.md#launch-the-workshop) to 
 
 The [GitHub deployment IAM template](../github-deploy-iam.yaml) references that provider and creates the deployment role for GitHub Actions and the execution role for SageMaker. The GitHub role can read the approved package, apply the serving stack, invoke the endpoint, and verify rollback. It can pass the execution role only to SageMaker. The execution role can load workshop model archives and serve both fleets during the rollback drill.
 
-Supply the exact OIDC subject for the repository that runs the workflow. The instructor's repository uses the following subject. The numeric suffixes are the GitHub owner ID and repository ID.
+Supply the exact OIDC subject for the repository that runs the workflow. This repository (`Dulnath/sagemaker-ai-signal-to-action-workshop`) uses the following subject.
 
 ```bash
-github_subject='repo:rav94@9110053/sagemaker-ai-signal-to-action-workshop@1470484524:ref:refs/heads/main'
+github_subject='repo:Dulnath/sagemaker-ai-signal-to-action-workshop:ref:refs/heads/main'
 ```
 
-For a GitHub fork or new repository that uses immutable subjects, replace `OWNER/REPO` below. GitHub includes the owner and repository IDs for repositories created after July 15, 2026 and for repositories that have opted in. For an older repo still using the original subject format, set `github_subject='repo:OWNER/REPO:ref:refs/heads/main'`. A local clone of the same GitHub repository uses the same subject. [GitHub OIDC subject formats](https://docs.github.com/en/actions/how-tos/secure-your-work/security-harden-deployments/oidc-in-aws#configuring-the-role-and-trust-policy)
+If the repository uses immutable subjects (the workflow fails to assume the role), use this command instead of the plain subject above. GitHub includes the owner and repository IDs for repositories created after July 15, 2026 and for repositories that have opted in. For an older repo still using the original subject format, set `github_subject='repo:OWNER/REPO:ref:refs/heads/main'`. A local clone of the same GitHub repository uses the same subject. [GitHub OIDC subject formats](https://docs.github.com/en/actions/how-tos/secure-your-work/security-harden-deployments/oidc-in-aws#configuring-the-role-and-trust-policy)
 
 ```bash
-github_subject=$(gh api repos/OWNER/REPO \
+github_subject=$(gh api repos/Dulnath/sagemaker-ai-signal-to-action-workshop \
   --jq '"repo:\(.owner.login)@\(.owner.id)/\(.name)@\(.id):ref:refs/heads/main"')
 ```
 
